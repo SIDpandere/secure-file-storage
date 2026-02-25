@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px 16px;">
+  <div style="width:100%; max-width:420px;" class="fade-in">
+
+    <!-- Logo -->
+    <div style="text-align:center; margin-bottom:40px;">
+      <div style="font-size:3rem; margin-bottom:12px;">⬡</div>
+      <div style="font-size:1.6rem; font-weight:800; color:var(--accent); letter-spacing:-0.03em;">SecureVault</div>
+      <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted); letter-spacing:0.14em; margin-top:4px;">AES-256 · ETHEREUM · WEB3</div>
+    </div>
+
+    <!-- Card -->
+    <div class="vault-card">
+      <div style="margin-bottom:24px;">
+        <div style="font-size:1.2rem; font-weight:700; color:var(--text-primary);">Welcome back</div>
+        <div style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted); margin-top:4px;">Sign in to access your encrypted vault</div>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.login') }}">
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" value="{{ username or '' }}"
+                 class="form-control vault-input" placeholder="your_username" required autocomplete="username"/>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label">Password</label>
+          <input type="password" name="password"
+                 class="form-control vault-input" placeholder="••••••••" required autocomplete="current-password"/>
+        </div>
+
+        <button type="submit" class="btn btn-vault w-100">
+          <i class="bi bi-lock me-2"></i>Sign In
+        </button>
+      </form>
+
+      <!-- Divider -->
+      <div style="display:flex; align-items:center; gap:12px; margin:20px 0;">
+        <div style="flex:1; height:1px; background:var(--border);"></div>
+        <span style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted);">OR</span>
+        <div style="flex:1; height:1px; background:var(--border);"></div>
+      </div>
+
+      <!-- MetaMask Login hint -->
+      <button type="button" id="metamask-login-btn" class="btn btn-vault-outline w-100" onclick="connectMetaMask()">
+        <svg width="18" height="18" viewBox="0 0 35 33" style="margin-right:8px;vertical-align:middle;" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32.958 1L19.49 10.8l2.448-5.748L32.958 1z" fill="#E17726"/>
+          <path d="M2.042 1l13.35 9.9-2.33-5.848L2.042 1z" fill="#E27625"/>
+        </svg>
+        Continue with MetaMask
+      </button>
+
+      <div style="text-align:center; margin-top:20px; font-size:0.8rem; color:var(--text-muted);">
+        Don't have an account?
+        <a href="{{ url_for('auth.register') }}" style="color:var(--accent); text-decoration:none; font-weight:600;">Register</a>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="text-align:center; margin-top:24px; font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted);">
+      END-TO-END ENCRYPTED · BLOCKCHAIN VERIFIED
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function connectMetaMask() {
+  if (typeof window.ethereum === 'undefined') {
+    alert('MetaMask not detected. Please install the MetaMask browser extension.');
+    return;
+  }
+  try {
+    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    const address  = accounts[0];
+    // Store address in sessionStorage and redirect; user must still log in normally
+    sessionStorage.setItem('mm_address', address);
+    alert(`MetaMask connected: ${address}\n\nPlease log in with your username & password below, then link your wallet in Profile.`);
+  } catch (err) {
+    console.error('MetaMask error:', err);
+  }
+}
+</script>
+{% endblock %}

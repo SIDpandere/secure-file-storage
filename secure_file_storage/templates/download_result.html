@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Verify' if verify_only else 'Download' }} Result{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div class="page-title">{{ 'Integrity Check' if verify_only else 'Download Result' }}</div>
+  <div class="page-subtitle">FILE: {{ filename }}</div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+
+    <!-- Result banner -->
+    {% if success %}
+    <div class="vault-card fade-in" style="border-color:rgba(0,255,136,0.3); box-shadow:0 0 24px rgba(0,255,136,0.08); text-align:center; padding:40px;">
+      <div style="font-size:3.5rem; margin-bottom:16px;">✅</div>
+      <div style="font-size:1.4rem; font-weight:800; color:var(--green);">
+        {{ 'INTEGRITY VERIFIED' if verify_only else 'FILE AUTHENTICATED' }}
+      </div>
+      <div style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted); margin-top:8px;">
+        Hash matches blockchain record · File untampered
+      </div>
+      {% if not verify_only %}
+      <div style="margin-top:20px; font-size:0.85rem; color:var(--text-muted);">
+        Your file has been decrypted and the download should have started.
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="vault-card fade-in" style="border-color:rgba(255,60,90,0.4); box-shadow:0 0 32px rgba(255,60,90,0.1); text-align:center; padding:40px;">
+      <div style="font-size:3.5rem; margin-bottom:16px;">⚠️</div>
+      <div style="font-size:1.4rem; font-weight:800; color:var(--red);">TAMPER DETECTED</div>
+      <div style="font-family:var(--font-mono); font-size:0.7rem; color:rgba(255,60,90,0.7); margin-top:8px;">
+        {{ error }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Hash comparison -->
+    {% if stored_hash and computed_hash %}
+    <div class="vault-card mt-4 fade-in">
+      <div class="card-title-sm"><i class="bi bi-fingerprint me-1"></i>Hash Comparison</div>
+
+      <div class="mb-3 mt-2">
+        <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted); margin-bottom:6px;">BLOCKCHAIN (SOURCE OF TRUTH)</div>
+        <div class="hash-pill" style="display:block; padding:10px 14px; word-break:break-all; color:var(--green);">{{ stored_hash }}</div>
+      </div>
+
+      <div class="mb-2">
+        <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted); margin-bottom:6px;">COMPUTED ON-DISK</div>
+        <div class="hash-pill" style="display:block; padding:10px 14px; word-break:break-all; color:{% if success %}var(--green){% else %}var(--red){% endif %};">{{ computed_hash }}</div>
+      </div>
+
+      {% if tampered %}
+      <div class="vault-alert danger mt-3">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        The hashes do not match. The encrypted file has been modified after upload. Download blocked.
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Chain record -->
+    {% if chain_record %}
+    <div class="vault-card mt-4 fade-in">
+      <div class="card-title-sm"><i class="bi bi-link-45deg me-1"></i>On-Chain Record</div>
+      <div class="row g-3 mt-1">
+        <div class="col-6">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">RECORD INDEX</div>
+          <div style="font-family:var(--font-mono); font-size:0.85rem; color:var(--accent);">#{{ chain_record.index }}</div>
+        </div>
+        <div class="col-6">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">TIMESTAMP (UTC)</div>
+          <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-primary);">{{ chain_record.datetime }}</div>
+        </div>
+        <div class="col-12">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">UPLOADER WALLET</div>
+          <div class="hash-pill mt-1">{{ chain_record.uploader }}</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- DB record -->
+    {% if record %}
+    <div class="vault-card mt-4 fade-in">
+      <div class="card-title-sm"><i class="bi bi-database me-1"></i>Transaction Details</div>
+      <div class="row g-3 mt-1">
+        {% if record.tx_hash %}
+        <div class="col-12">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">ETHEREUM TX HASH</div>
+          <div class="hash-pill mt-1" style="display:block; word-break:break-all;">{{ record.tx_hash }}</div>
+        </div>
+        {% endif %}
+        {% if record.block_number %}
+        <div class="col-6">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">BLOCK NUMBER</div>
+          <div style="font-family:var(--font-mono); color:var(--accent);">{{ record.block_number }}</div>
+        </div>
+        {% endif %}
+        <div class="col-6">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">UPLOADED</div>
+          <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-primary);">{{ record.uploaded_at }}</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Back buttons -->
+    <div style="display:flex; gap:12px; margin-top:24px;" class="fade-in">
+      <a href="{{ url_for('download') }}" class="btn btn-vault-outline">
+        <i class="bi bi-arrow-left me-1"></i>My Files
+      </a>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-vault-outline">
+        <i class="bi bi-grid me-1"></i>Dashboard
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

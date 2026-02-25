@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+    <div>
+      <div class="page-title">Dashboard</div>
+      <div class="page-subtitle">SECUREVAULT · {{ user.username|upper }}</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      {% if session.wallet %}
+        <div class="wallet-chip"><span class="live-dot"></span>{{ session.wallet[:6] }}…{{ session.wallet[-4:] }}</div>
+      {% else %}
+        <div class="wallet-disconnected"><i class="bi bi-wallet2" style="margin-right:4px;"></i>No wallet linked</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ── Stat row ──────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4 fade-in">
+  <div class="col-6 col-md-3">
+    <div class="stat-chip">
+      <div class="stat-value">{{ records|length }}</div>
+      <div class="stat-label">Files Stored</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-chip">
+      <div class="stat-value" style="color:var(--green);">
+        {{ chain_info.block_number if chain_info.connected else '—' }}
+      </div>
+      <div class="stat-label">Chain Block</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-chip">
+      <div class="stat-value" style="color:var(--orange);">{{ chain_info.chain_id if chain_info.connected else '—' }}</div>
+      <div class="stat-label">Network ID</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-chip">
+      <div class="stat-value" style="font-size:1.1rem; padding-top:4px;">
+        {% if chain_info.connected %}
+          <span class="live-dot" style="background:var(--green);"></span>
+          <span style="font-size:0.75rem; color:var(--green); margin-left:4px;">GANACHE</span>
+        {% else %}
+          <span style="font-size:0.75rem; color:var(--red);">OFFLINE</span>
+        {% endif %}
+      </div>
+      <div class="stat-label">Blockchain</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Two column layout ─────────────────────────────────────────────────── -->
+<div class="row g-4">
+
+  <!-- Upload -->
+  <div class="col-12 col-lg-5">
+    <div class="vault-card fade-in" style="height:100%;">
+      <div class="card-title-sm"><i class="bi bi-upload me-1"></i>Encrypt &amp; Upload</div>
+
+      <form method="POST" action="{{ url_for('upload') }}" enctype="multipart/form-data" id="upload-form">
+        <!-- Drop zone -->
+        <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+          <div class="drop-icon"><i class="bi bi-shield-lock"></i></div>
+          <div style="font-weight:700; color:var(--text-primary); margin-bottom:4px;">Drop file here</div>
+          <div style="font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted);">or click to browse · max 50 MB</div>
+          <div id="file-name-display" style="margin-top:12px; font-family:var(--font-mono); font-size:0.72rem; color:var(--accent); display:none;"></div>
+        </div>
+        <input type="file" name="file" id="file-input" style="display:none;" required
+               accept=".txt,.pdf,.png,.jpg,.jpeg,.gif,.docx,.xlsx,.csv,.zip,.mp3,.mp4"/>
+
+        <div style="margin-top:8px; font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted);">
+          Allowed: txt pdf png jpg gif docx xlsx csv zip mp3 mp4
+        </div>
+        <div style="margin-top:6px; font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted);">
+          Re-upload same filename to create version history (v1, v2, v3...) on-chain.
+        </div>
+
+        <!-- Wallet to use for TX -->
+        {% if session.wallet %}
+        <div style="margin:14px 0 0; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:8px; font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted);">
+          <span style="color:var(--green);">●</span> TX signed by: {{ session.wallet[:10] }}…
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-vault w-100 mt-3" id="upload-btn">
+          <i class="bi bi-lock-fill me-2"></i>Encrypt &amp; Register on Chain
+        </button>
+      </form>
+
+      <!-- Progress -->
+      <div id="upload-progress" style="display:none; margin-top:12px;">
+        <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--accent); margin-bottom:6px;">
+          <span class="live-dot"></span> Processing…
+        </div>
+        <div style="background:var(--bg-secondary); border-radius:4px; height:4px; overflow:hidden;">
+          <div style="height:100%; background:linear-gradient(90deg,var(--accent),var(--green)); width:60%; animation:progress-anim 1.5s ease-in-out infinite;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent files -->
+  <div class="col-12 col-lg-7">
+    <div class="vault-card fade-in">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+        <div class="card-title-sm"><i class="bi bi-file-earmark-lock me-1"></i>Recent Files</div>
+        <a href="{{ url_for('download') }}" style="font-family:var(--font-mono); font-size:0.65rem; color:var(--accent); text-decoration:none;">View all →</a>
+      </div>
+
+      {% if records %}
+        <table class="vault-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>TX Hash</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rec in records[:6] %}
+            <tr>
+              <td>
+                <div style="font-weight:600; font-size:0.82rem; color:var(--text-primary);">{{ rec.file_name }}</div>
+                {% if rec.version_no %}
+                <div style="margin-top:4px;">
+                  <span class="badge-safe">v{{ rec.version_no }}{% if rec.is_latest_version %} · latest{% endif %}</span>
+                </div>
+                {% endif %}
+              </td>
+              <td>
+                {% if rec.tx_hash %}
+                  <span class="hash-pill">{{ rec.tx_hash[:10] }}…</span>
+                  {% set txs = tx_status_map.get(rec.tx_hash) if tx_status_map else None %}
+                  {% if txs %}
+                    <div style="margin-top:6px;">
+                      {% if txs.state == 'success' %}
+                        <span class="badge-safe">TX CONFIRMED · BLOCK {{ txs.block_number }}</span>
+                      {% elif txs.state == 'failed' %}
+                        <span class="badge-danger">TX FAILED</span>
+                      {% elif txs.state == 'pending' %}
+                        <span class="badge-warning">TX PENDING</span>
+                      {% else %}
+                        <span class="badge-warning">TX UNKNOWN</span>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                {% else %}
+                  <span style="color:var(--text-muted); font-size:0.72rem;">—</span>
+                {% endif %}
+              </td>
+              <td style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted);">
+                {{ rec.uploaded_at.strftime('%m/%d %H:%M') }}
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('download') }}" style="display:inline;">
+                  <input type="hidden" name="record_id" value="{{ rec.id }}"/>
+                  <button class="btn btn-vault-outline" style="padding:4px 10px; font-size:0.72rem;">
+                    <i class="bi bi-download"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div style="text-align:center; padding:40px 0; color:var(--text-muted);">
+          <i class="bi bi-inbox" style="font-size:2rem; display:block; margin-bottom:12px;"></i>
+          <div style="font-size:0.85rem;">No files yet. Upload your first file.</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ── Blockchain info card ──────────────────────────────────────────────── -->
+{% if chain_info.connected %}
+<div class="vault-card mt-4 fade-in">
+  <div class="card-title-sm"><i class="bi bi-hdd-network me-1"></i>Ganache Network Info</div>
+  <div class="row g-3 mt-1">
+    <div class="col-md-4">
+      <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted);">CONTRACT ADDRESS</div>
+      <div class="hash-pill mt-1" style="display:inline-block;">{{ chain_info.contract_address }}</div>
+    </div>
+    <div class="col-md-4">
+      <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted);">NODE</div>
+      <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-primary); margin-top:4px;">{{ chain_info.ganache_url }}</div>
+    </div>
+    <div class="col-md-4">
+      <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted);">AVAILABLE ACCOUNTS</div>
+      {% for acc in chain_info.accounts[:3] %}
+        <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--accent); margin-top:2px;">{{ acc }}</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="vault-card mt-4 fade-in">
+  <div class="card-title-sm"><i class="bi bi-shield-check me-1"></i>Security Timeline</div>
+  {% if recent_events %}
+    <div class="row g-2 mt-1">
+      {% for ev in recent_events %}
+      <div class="col-12">
+        <div style="padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--bg-secondary);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-primary);">
+              {{ ev.created_at.strftime('%Y-%m-%d %H:%M:%S') }} · {{ ev.action|upper }}
+            </div>
+            {% if ev.status == 'success' %}
+              <span class="badge-safe">SUCCESS</span>
+            {% elif ev.status == 'danger' %}
+              <span class="badge-danger">ALERT</span>
+            {% else %}
+              <span class="badge-warning">{{ ev.status|upper }}</span>
+            {% endif %}
+          </div>
+          <div style="margin-top:6px; font-size:0.78rem; color:var(--text-muted);">{{ ev.message }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div style="color:var(--text-muted); font-size:0.85rem;">No audit events yet.</div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<style>
+@keyframes progress-anim {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+</style>
+<script>
+// File input display
+document.getElementById('file-input').addEventListener('change', function() {
+  const name = this.files[0]?.name;
+  const disp = document.getElementById('file-name-display');
+  if (name) {
+    disp.textContent = '📄 ' + name;
+    disp.style.display = 'block';
+  }
+});
+
+// Drag and drop
+const zone = document.getElementById('drop-zone');
+const inp  = document.getElementById('file-input');
+zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f) {
+    const dt = new DataTransfer();
+    dt.items.add(f);
+    inp.files = dt.files;
+    document.getElementById('file-name-display').textContent = '📄 ' + f.name;
+    document.getElementById('file-name-display').style.display = 'block';
+  }
+});
+
+// Upload progress
+document.getElementById('upload-form').addEventListener('submit', function() {
+  document.getElementById('upload-btn').disabled = true;
+  document.getElementById('upload-progress').style.display = 'block';
+});
+</script>
+{% endblock %}

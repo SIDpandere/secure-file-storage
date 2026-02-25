@@ -1,0 +1,20 @@
+# Core web framework
+Flask==3.0.3
+Werkzeug==3.0.3
+
+# Database + ORM
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.31
+
+# Auth
+Flask-Bcrypt==1.0.1
+
+# Encryption
+pycryptodome==3.20.0
+
+# Web3 / Ethereum
+web3==6.20.1
+py-solc-x==2.0.3
+
+# Environment management
+python-dotenv==1.0.1

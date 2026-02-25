@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}My Files{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div class="page-title">My Files</div>
+  <div class="page-subtitle">ENCRYPTED VAULT · {{ records|length }} FILE{{ 's' if records|length != 1 else '' }}</div>
+</div>
+
+<div class="vault-card fade-in">
+  {% if records %}
+    <table class="vault-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Filename</th>
+          <th>SHA-256 Hash</th>
+          <th>TX Hash</th>
+          <th>Block</th>
+          <th>Uploaded</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr>
+          <td style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">{{ loop.index }}</td>
+          <td>
+            <div style="font-weight:600; color:var(--text-primary);">{{ rec.file_name }}</div>
+            {% if rec.version_no %}
+              <div style="margin-top:4px;">
+                <span class="badge-safe">v{{ rec.version_no }}{% if rec.is_latest_version %} · latest{% endif %}</span>
+              </div>
+            {% endif %}
+            {% if rec.wallet_address %}
+              <div style="font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted);">{{ rec.wallet_address[:10] }}…</div>
+            {% endif %}
+          </td>
+          <td><span class="hash-pill">{{ rec.file_hash[:16] }}…</span></td>
+          <td>
+            {% if rec.tx_hash %}
+              <span class="hash-pill" title="{{ rec.tx_hash }}">{{ rec.tx_hash[:14] }}…</span>
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">
+            {{ rec.block_number or '—' }}
+          </td>
+          <td style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted);">
+            {{ rec.uploaded_at.strftime('%Y-%m-%d %H:%M') }}
+          </td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <!-- Verify -->
+              <form method="POST" action="{{ url_for('verify') }}" style="display:inline;">
+                <input type="hidden" name="record_id" value="{{ rec.id }}"/>
+                <button type="submit" class="btn btn-vault-outline" style="padding:5px 10px; font-size:0.75rem;" title="Verify Integrity">
+                  <i class="bi bi-shield-check"></i>
+                </button>
+              </form>
+              <!-- Download -->
+              <form method="POST" action="{{ url_for('download') }}" style="display:inline;">
+                <input type="hidden" name="record_id" value="{{ rec.id }}"/>
+                <button type="submit" class="btn btn-vault" style="padding:5px 10px; font-size:0.75rem;" title="Download">
+                  <i class="bi bi-download"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div style="text-align:center; padding:60px 0; color:var(--text-muted);">
+      <i class="bi bi-cloud-slash" style="font-size:3rem; display:block; margin-bottom:16px;"></i>
+      <div style="font-size:0.95rem; margin-bottom:8px;">No files uploaded yet</div>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-vault mt-2">Upload your first file</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

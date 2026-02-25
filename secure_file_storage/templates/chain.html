@@ -1,0 +1,102 @@
+﻿{% extends "base.html" %}
+{% block title %}Blockchain Explorer{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+    <div>
+      <div class="page-title">Blockchain Explorer</div>
+      <div class="page-subtitle">LEDGER · {{ records|length }} RECORD{{ 'S' if records|length != 1 else '' }}</div>
+    </div>
+    {% if chain_info.connected %}
+      <span class="badge-safe"><span class="live-dot" style="display:inline-block;width:6px;height:6px;margin-right:4px;"></span>CHAIN LIVE · BLOCK {{ chain_info.block_number }}</span>
+    {% else %}
+      <span class="badge-danger">OFFLINE</span>
+    {% endif %}
+  </div>
+</div>
+
+{% if chain_info.connected %}
+<div class="vault-card mb-4 fade-in">
+  <form method="get" action="{{ url_for('chain_view') }}" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+    <div style="flex:1; min-width:280px;">
+      <div style="font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted); margin-bottom:4px;">SELECT CONTRACT LEDGER</div>
+      <select name="contract" class="form-select vault-input" style="font-family:var(--font-mono);">
+        <option value="">Current contract</option>
+        {% for c in contract_options %}
+          {% set addr = c.address %}
+          <option value="{{ addr }}" {% if selected_contract and addr|lower == selected_contract|lower %}selected{% endif %}>
+            {{ addr }}{% if c.deployed_at %} · {{ c.deployed_at }}{% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-outline-light" type="submit">
+      <i class="bi bi-funnel"></i> View Ledger
+    </button>
+  </form>
+</div>
+
+<div class="vault-card mb-4 fade-in">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div style="font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted); margin-bottom:4px;">ACTIVE CONTRACT</div>
+      <div class="hash-pill" style="font-size:0.6rem;">{{ selected_contract or chain_info.contract_address }}</div>
+    </div>
+    <div class="col-md-2">
+      <div style="font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted); margin-bottom:4px;">CHAIN ID</div>
+      <div style="font-family:var(--font-mono); color:var(--accent); font-weight:700;">{{ chain_info.chain_id }}</div>
+    </div>
+    <div class="col-md-2">
+      <div style="font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted); margin-bottom:4px;">LATEST BLOCK</div>
+      <div style="font-family:var(--font-mono); color:var(--green); font-weight:700;">{{ chain_info.block_number }}</div>
+    </div>
+    <div class="col-md-4">
+      <div style="font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted); margin-bottom:4px;">NODE</div>
+      <div style="font-family:var(--font-mono); font-size:0.72rem; word-break:break-all;">{{ chain_info.provider_url or chain_info.ganache_url }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if records %}
+  {% for rec in records %}
+  <div class="vault-card mb-3 fade-in" style="animation-delay:{{ loop.index0 * 0.05 }}s;">
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+          <span style="font-family:var(--font-mono); font-size:0.65rem; background:var(--accent-glow); border:1px solid var(--border-hover); color:var(--accent); padding:2px 8px; border-radius:4px;">#{{ rec.index }}</span>
+          <span style="font-weight:700; color:var(--text-primary);">{{ rec.display_file_name or rec.file_name }}</span>
+          {% if rec.version %}
+            <span class="badge-safe">v{{ rec.version }}</span>
+          {% endif %}
+        </div>
+        <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">{{ rec.datetime }}</div>
+      </div>
+      <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted);">
+        by <span style="color:var(--accent);">{{ rec.uploader_user }}</span>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+      <div class="col-md-7">
+        <div style="font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted); margin-bottom:4px;">FILE HASH (SHA-256)</div>
+        <div class="hash-pill" style="display:block; word-break:break-all; font-size:0.65rem;">{{ rec.file_hash }}</div>
+      </div>
+      <div class="col-md-5">
+        <div style="font-family:var(--font-mono); font-size:0.6rem; color:var(--text-muted); margin-bottom:4px;">UPLOADER WALLET</div>
+        <div class="hash-pill" style="font-size:0.62rem;">{{ rec.uploader }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="vault-card fade-in" style="text-align:center; padding:60px;">
+    <i class="bi bi-link-45deg" style="font-size:3rem; color:var(--text-muted); display:block; margin-bottom:16px;"></i>
+    <div style="color:var(--text-muted);">No on-chain records found for selected contract.</div>
+    <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted); margin-top:8px;">
+      Select another contract from the dropdown to view past ledger data.
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Upload Successful{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div class="page-title">Upload Complete</div>
+  <div class="page-subtitle">FILE REGISTERED ON GANACHE BLOCKCHAIN</div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+
+    <!-- Success banner -->
+    <div class="vault-card fade-in" style="border-color:rgba(0,255,136,0.3); text-align:center; padding:36px;">
+      <div style="font-size:3rem; margin-bottom:12px;">🔐</div>
+      <div style="font-size:1.3rem; font-weight:800; color:var(--green);">Encrypted &amp; On-Chain</div>
+      <div style="font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted); margin-top:6px;">
+        {{ filename }} · AES-256 CBC
+      </div>
+    </div>
+
+    <!-- File hash -->
+    <div class="vault-card mt-4 fade-in">
+      <div class="card-title-sm"><i class="bi bi-fingerprint me-1"></i>SHA-256 Fingerprint</div>
+      <div class="hash-pill mt-2" style="display:block; padding:12px 16px; word-break:break-all; font-size:0.72rem;">{{ file_hash }}</div>
+      <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted); margin-top:8px;">
+        This hash is permanently stored on the Ethereum blockchain and will detect any tampering.
+      </div>
+    </div>
+
+    <!-- TX details -->
+    {% if tx_result %}
+    <div class="vault-card mt-4 fade-in">
+      <div class="card-title-sm"><i class="bi bi-link-45deg me-1"></i>Blockchain Transaction</div>
+      <div class="row g-3 mt-1">
+        <div class="col-12">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">TX HASH</div>
+          <div class="hash-pill mt-1" style="display:block; word-break:break-all;">{{ tx_result.tx_hash }}</div>
+        </div>
+        <div class="col-4">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">BLOCK</div>
+          <div style="font-family:var(--font-mono); color:var(--accent); font-size:1rem; font-weight:700;">{{ tx_result.block_number }}</div>
+        </div>
+        <div class="col-4">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">RECORD #</div>
+          <div style="font-family:var(--font-mono); color:var(--accent); font-size:1rem; font-weight:700;">{{ tx_result.record_index }}</div>
+        </div>
+        <div class="col-4">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">GAS USED</div>
+          <div style="font-family:var(--font-mono); color:var(--orange); font-size:1rem; font-weight:700;">{{ tx_result.gas_used }}</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- DB record summary -->
+    {% if record %}
+    <div class="vault-card mt-4 fade-in">
+      <div class="card-title-sm"><i class="bi bi-database me-1"></i>Local Record</div>
+      <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">Uploaded: {{ record.uploaded_at }}</div>
+      {% if record.wallet_address %}
+      <div class="hash-pill mt-2">Wallet: {{ record.wallet_address }}</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div style="display:flex; gap:12px; margin-top:24px;" class="fade-in">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-vault">
+        <i class="bi bi-grid me-1"></i>Dashboard
+      </a>
+      <a href="{{ url_for('download') }}" class="btn btn-vault-outline">
+        <i class="bi bi-cloud-arrow-down me-1"></i>My Files
+      </a>
+      <a href="{{ url_for('chain_view') }}" class="btn btn-vault-outline">
+        <i class="bi bi-link-45deg me-1"></i>View Chain
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

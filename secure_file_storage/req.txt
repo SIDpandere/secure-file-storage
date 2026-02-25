@@ -1,0 +1,13 @@
+﻿# Dependency mirror for quick reference
+# Preferred install command:
+#   pip install -r requirements.txt
+
+Flask==3.0.3
+Werkzeug==3.0.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.31
+Flask-Bcrypt==1.0.1
+pycryptodome==3.20.0
+web3==6.20.1
+py-solc-x==2.0.3
+python-dotenv==1.0.1

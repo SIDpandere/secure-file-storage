@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Verify File{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div class="page-title">Verify Integrity</div>
+  <div class="page-subtitle">CHECK FILE HASH AGAINST BLOCKCHAIN</div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-6">
+    <div class="vault-card fade-in">
+      <div class="card-title-sm" style="margin-bottom:16px;">
+        <i class="bi bi-shield-check me-1"></i>Select file to verify
+      </div>
+
+      <form method="POST" action="{{ url_for('verify') }}">
+        <div class="mb-4">
+          <label class="form-label">Your Files</label>
+          <select name="record_id" class="form-control vault-input" required>
+            <option value="" disabled selected>— Select a file —</option>
+            {% for rec in records %}
+              <option value="{{ rec.id }}">{{ rec.file_name }} · v{{ rec.version_no or 1 }} ({{ rec.uploaded_at.strftime('%Y-%m-%d') }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="vault-alert info">
+          <i class="bi bi-info-circle"></i>
+          This will re-hash the encrypted file on disk and compare it with the hash stored on the Ganache blockchain.
+        </div>
+
+        <button type="submit" class="btn btn-vault w-100 mt-3">
+          <i class="bi bi-shield-lock me-2"></i>Verify Now
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% if verify_result %}
+<div class="row justify-content-center mt-4">
+  <div class="col-12 col-lg-8">
+    <div class="vault-card fade-in" style="border-color:{% if verify_result.tampered %}rgba(255,60,90,0.4){% else %}rgba(0,255,136,0.3){% endif %};">
+      <div class="card-title-sm"><i class="bi bi-fingerprint me-1"></i>Latest Verification Result</div>
+      <div style="font-weight:700; color:{% if verify_result.tampered %}var(--red){% else %}var(--green){% endif %};">
+        {{ verify_result.filename }}{% if verify_result.version_no %} · v{{ verify_result.version_no }}{% endif %}
+      </div>
+      <div style="margin-top:8px; font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted);">ON-CHAIN HASH</div>
+      <div class="hash-pill mt-1" style="display:block; word-break:break-all;">{{ verify_result.stored_hash }}</div>
+      <div style="margin-top:8px; font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted);">COMPUTED HASH</div>
+      <div class="hash-pill mt-1" style="display:block; word-break:break-all;">{{ verify_result.computed_hash }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

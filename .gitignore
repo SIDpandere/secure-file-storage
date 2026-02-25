@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.contract_address
+.contract_history.json
+instance/
+uploads/
+decrypted/
+encrypted/
+aes.key

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px 16px;">
+  <div style="width:100%; max-width:440px;" class="fade-in">
+
+    <!-- Logo -->
+    <div style="text-align:center; margin-bottom:36px;">
+      <div style="font-size:2.5rem; margin-bottom:10px;">⬡</div>
+      <div style="font-size:1.5rem; font-weight:800; color:var(--accent);">Create Account</div>
+      <div style="font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted); letter-spacing:0.14em; margin-top:4px;">SECUREVAULT · AES-256 + BLOCKCHAIN</div>
+    </div>
+
+    <div class="vault-card">
+      <form method="POST" action="{{ url_for('auth.register') }}">
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" value="{{ username or '' }}"
+                 class="form-control vault-input" placeholder="choose_username" required minlength="3"/>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" value="{{ email or '' }}"
+                 class="form-control vault-input" placeholder="you@example.com" required/>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" id="pw"
+                 class="form-control vault-input" placeholder="Min. 8 characters" required minlength="8"/>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label">Confirm Password</label>
+          <input type="password" name="confirm" id="pw2"
+                 class="form-control vault-input" placeholder="Repeat password" required/>
+          <div id="pw-match" style="font-family:var(--font-mono); font-size:0.65rem; margin-top:4px; display:none;"></div>
+        </div>
+
+        <!-- Optional wallet -->
+        <div class="mb-4">
+          <label class="form-label">MetaMask Wallet <span style="color:var(--text-muted);">(Optional)</span></label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" name="wallet_address" id="wallet-input"
+                   class="form-control vault-input" placeholder="0x... (connect MetaMask →)" style="flex:1;"/>
+            <button type="button" class="btn btn-vault-outline" onclick="fillWallet()" style="white-space:nowrap; font-size:0.75rem;">
+              <i class="bi bi-wallet2"></i> Connect
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-vault w-100">
+          <i class="bi bi-person-plus me-2"></i>Create Account
+        </button>
+      </form>
+
+      <div style="text-align:center; margin-top:20px; font-size:0.8rem; color:var(--text-muted);">
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}" style="color:var(--accent); text-decoration:none; font-weight:600;">Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Password match indicator
+document.getElementById('pw2').addEventListener('input', function() {
+  const pw   = document.getElementById('pw').value;
+  const msg  = document.getElementById('pw-match');
+  msg.style.display = 'block';
+  if (this.value === pw) {
+    msg.style.color = 'var(--green)';
+    msg.textContent = '✓ Passwords match';
+  } else {
+    msg.style.color = 'var(--red)';
+    msg.textContent = '✗ Passwords do not match';
+  }
+});
+
+async function fillWallet() {
+  if (typeof window.ethereum === 'undefined') {
+    alert('MetaMask not detected. Install the MetaMask browser extension first.');
+    return;
+  }
+  try {
+    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    document.getElementById('wallet-input').value = accounts[0];
+  } catch (err) {
+    console.error('MetaMask error:', err);
+  }
+}
+</script>
+{% endblock %}

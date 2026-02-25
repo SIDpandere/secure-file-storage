@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div class="page-title">Profile</div>
+  <div class="page-subtitle">ACCOUNT SETTINGS · WALLET MANAGEMENT</div>
+</div>
+
+<div class="row g-4">
+
+  <!-- Account info -->
+  <div class="col-12 col-md-5">
+    <div class="vault-card fade-in">
+      <div class="card-title-sm"><i class="bi bi-person-circle me-1"></i>Account</div>
+      <div style="margin-top:16px;">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:20px;">
+          <div style="width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--green)); display:flex; align-items:center; justify-content:center; font-size:1.5rem; font-weight:800; color:var(--bg-primary);">
+            {{ user.username[0]|upper }}
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:1.1rem;">{{ user.username }}</div>
+            <div style="font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted);">{{ user.email }}</div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border); padding-top:16px;">
+          <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted); margin-bottom:4px;">MEMBER SINCE</div>
+          <div style="font-family:var(--font-mono); font-size:0.8rem;">{{ user.created_at.strftime('%B %d, %Y') }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wallet management -->
+  <div class="col-12 col-md-7">
+    <div class="vault-card fade-in">
+      <div class="card-title-sm"><i class="bi bi-wallet2 me-1"></i>MetaMask Wallet</div>
+
+      <div style="margin-top:16px;">
+        {% if user.wallet_address %}
+          <div style="padding:16px; background:rgba(0,255,136,0.06); border:1px solid rgba(0,255,136,0.2); border-radius:8px; margin-bottom:16px;">
+            <div style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted); margin-bottom:6px;">LINKED WALLET</div>
+            <div class="hash-pill" style="color:var(--green); display:block; word-break:break-all;">{{ user.wallet_address }}</div>
+          </div>
+          <button class="btn btn-danger-vault" onclick="unlinkWallet()">
+            <i class="bi bi-link-45deg me-1"></i>Unlink Wallet
+          </button>
+        {% else %}
+          <div class="vault-alert warning mb-3">
+            <i class="bi bi-exclamation-circle"></i>
+            No wallet linked. Connect MetaMask to sign blockchain transactions with your own wallet address.
+          </div>
+        {% endif %}
+
+        <div style="margin-top:16px;">
+          <label class="form-label">Connect / Update Wallet</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="wallet-addr" class="form-control vault-input" placeholder="0x... or click Connect"
+                   value="{{ user.wallet_address or '' }}" style="flex:1;"/>
+            <button type="button" class="btn btn-vault-outline" onclick="connectMM()" style="white-space:nowrap;">
+              <i class="bi bi-wallet2"></i> Connect MM
+            </button>
+          </div>
+          <button type="button" class="btn btn-vault mt-2" onclick="saveWallet()">
+            <i class="bi bi-check2 me-1"></i>Save Wallet
+          </button>
+        </div>
+
+        <div id="wallet-status" style="margin-top:12px; display:none;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function connectMM() {
+  if (typeof window.ethereum === 'undefined') {
+    alert('MetaMask not detected. Please install the MetaMask browser extension.');
+    return;
+  }
+  try {
+    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    document.getElementById('wallet-addr').value = accounts[0];
+    showStatus('MetaMask connected: ' + accounts[0], 'success');
+  } catch (err) {
+    showStatus('MetaMask connection failed: ' + err.message, 'danger');
+  }
+}
+
+async function saveWallet() {
+  const address = document.getElementById('wallet-addr').value.trim();
+  const resp    = await fetch('/auth/link-wallet', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ address })
+  });
+  const data = await resp.json();
+  if (data.success) {
+    showStatus('✅ Wallet saved: ' + data.address, 'success');
+    setTimeout(() => location.reload(), 1500);
+  } else {
+    showStatus('❌ ' + data.error, 'danger');
+  }
+}
+
+async function unlinkWallet() {
+  if (!confirm('Unlink your MetaMask wallet?')) return;
+  const resp = await fetch('/auth/unlink-wallet', { method: 'POST' });
+  const data = await resp.json();
+  if (data.success) location.reload();
+}
+
+function showStatus(msg, type) {
+  const el = document.getElementById('wallet-status');
+  el.style.display = 'block';
+  el.className = 'vault-alert ' + type;
+  el.innerHTML = msg;
+}
+</script>
+{% endblock %}
